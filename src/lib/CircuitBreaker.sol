@@ -2,21 +2,21 @@
 pragma solidity ^0.8.28;
 
 contract CircuitBreaker {
-  bool public live;
+    bool public live;
 
-  event Stop();
+    event Stop();
 
-  modifier notStopped() {
-    require(live, "not lived");
-    _;
-  }
+    modifier notStopped() {
+        require(live, "not lived");
+        _;
+    }
 
-  constructor() {
-    live = true;
-  }
+    constructor() {
+        live = true;
+    }
 
-  function _stop() internal {
-    live = false;
-    emit Stop();
-  }
+    function _stop() internal {
+        live = false;
+        emit Stop();
+    }
 }
