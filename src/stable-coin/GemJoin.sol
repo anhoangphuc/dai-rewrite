@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {Auth} from "../lib/Auth.sol";
+import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
+
 interface IGem {
   function decimals() external view returns (uint256);
   function transfer(address,uint256) external returns (bool);
@@ -11,51 +14,6 @@ interface ICDPEngine {
   function modifyCollateralBalance(bytes32,address,int256) external;
 }
 
-contract Auth {
-  mapping(address => bool) public authorized;
-
-  event GrantAuthorization(address indexed usr);
-  event DenyAuthorization(address indexed usr);
-
-  modifier auth {
-    require(authorized[msg.sender] == true, "not authorized");
-    _;
-  }
-
-  constructor() {
-    authorized[msg.sender] = true;
-  }
-
-  function grantAuth(address usr) external auth {
-    authorized[usr] = true;
-    emit GrantAuthorization(usr);
-  }
-
-  function denyAuth(address usr) external auth {
-    authorized[usr] = false;
-    emit DenyAuthorization(usr);
-  }
-}
-
-contract CircuitBreaker {
-  bool public live;
-
-  event Stop();
-
-  modifier notStopped() {
-    require(live, "not lived");
-    _;
-  }
-
-  constructor() {
-    live = true;
-  }
-
-  function _stop() internal {
-    live = false;
-    emit Stop();
-  }
-}
 
 contract GemJoin is Auth, CircuitBreaker {
   ICDPEngine public cdpEngine;
