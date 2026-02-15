@@ -3,12 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Auth} from "../lib/Auth.sol";
 import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
-
-library Math {
-    function add(uint256 x, int256 y) internal pure returns (uint256 z) {
-        return y >= 0 ? x + uint256(y) : x - uint256(-y);
-    }
-}
+import {Math} from "../lib/Math.sol";
 
 contract CDPEngine is Auth, CircuitBreaker {
     // collateral type => user => balance
