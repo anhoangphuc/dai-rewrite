@@ -9,4 +9,13 @@ library Math {
     function add(uint256 x, int256 y) internal pure returns (uint256 z) {
         return y >= 0 ? x + uint256(y) : x - uint256(-y);
     }
+
+    function mul(uint256 x, int256 y) internal pure returns (int256 z) {
+        require(int256(x) >= 0, "overflow");
+        z = int256(x) * y;
+    }
+
+    function sub(uint256 x, int256 y) internal pure returns (uint256 z) {
+        z = y >= 0 ? x - uint256(y) : x + uint256(-y);
+    }
 }

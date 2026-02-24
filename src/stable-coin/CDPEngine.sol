@@ -31,6 +31,7 @@ contract CDPEngine is Auth, CircuitBreaker {
 
     // total debt ceiling
     uint256 public sysMaxDebt;
+    uint256 public sysDebt;
 
     // collateral type => user => balance
     mapping(bytes32 => mapping(address => uint256)) public gem;
@@ -84,6 +85,61 @@ contract CDPEngine is Auth, CircuitBreaker {
         require(canModifyAccount(src, msg.sender), "not allowed");
         coin[src] -= rad;
         coin[dst] += rad;
+    }
+
+    function modifyCdp(
+        // collateral id
+        bytes32 colType,
+        // address that maps to CDP
+        address cdp,
+        // source of gem
+        address gemSrc,
+        // destination of coin
+        address coinDst,
+        // delta collateral
+        int256 deltaCol,
+        // delta debt
+        int256 deltaDebt
+    ) external notStopped {
+        Position memory position = positions[colType][cdp];
+        Collateral memory collateral = collaterals[colType];
+
+        // Check collateral has been initialized
+        require(collateral.rateAcc != 0, "col not initialized");
+        position.collateral = Math.add(position.collateral, deltaCol);
+        position.debt = Math.add(position.debt, deltaDebt);
+        collateral.debt = Math.add(collateral.debt, deltaDebt);
+
+        // coin [rad] = col.rateAcc * debt
+        int256 deltaCoin = Math.mul(collateral.rateAcc, deltaDebt);
+        uint256 coinDebt = collateral.rateAcc * position.debt;
+        sysDebt = Math.add(sysDebt, deltaCoin);
+
+        // either debt has decreased, or debt ceiling are not exceeded
+        require(
+            deltaDebt <= 0 || (collateral.debt * collateral.rateAcc <= collateral.maxDebt && sysDebt <= sysMaxDebt),
+            "ceiling exceeded"
+        );
+
+        // pos is either less risky than before, or it is safe
+        require((deltaDebt <= 0 && deltaCol >= 0) || coinDebt <= position.collateral * collateral.spot, "not safe");
+        // pos is either more safe, or the owner consents
+        require((deltaDebt <= 0 && deltaCol >= 0) || canModifyAccount(cdp, msg.sender), "not allowed cdp");
+        // collateral src consents
+        require(deltaCol <= 0 || canModifyAccount(gemSrc, msg.sender), "not allowed gem-src");
+        // debt dst consents
+        require(deltaDebt >= 0 || canModifyAccount(coinDst, msg.sender), "not allowed coin dst");
+        // position has no debt, or a non-dusty amount
+        require(position.debt == 0 || coinDebt >= collateral.minDebt);
+
+        // Moving col from gem to pos, hence opposite sign
+        // lock collateral -> -gem, +pos (deltaDebt >= 0)
+        // free collateral -> +gem, -pos (deltaDebt <= 0)
+        gem[colType][gemSrc] = Math.sub(gem[colType][gemSrc], deltaCol);
+        coin[coinDst] = Math.add(coin[coinDst], deltaCoin);
+
+        positions[colType][cdp] = position;
+        collaterals[colType] = collateral;
     }
 }
 
