@@ -141,5 +141,13 @@ contract CDPEngine is Auth, CircuitBreaker {
         positions[colType][cdp] = position;
         collaterals[colType] = collateral;
     }
+
+    function fold(bytes32 colType, address coinDst, int256 deltaRate) external auth notStopped {
+        Collateral storage collateral = collaterals[colType];
+        collateral.rateAcc = Math.add(collateral.rateAcc, deltaRate);
+        int256 deltaCoin = Math.mul(collateral.debt, deltaRate);
+        coin[coinDst] = Math.add(coin[coinDst], deltaCoin);
+        sysDebt = Math.add(sysDebt, deltaCoin);
+    }
 }
 
