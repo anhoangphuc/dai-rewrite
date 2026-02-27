@@ -17,12 +17,15 @@ contract CDPEngine is Auth, CircuitBreaker {
     // total debt ceiling
     uint256 public sysMaxDebt;
     uint256 public sysDebt;
+    uint256 public sysUnbackedDebt;
 
     // collateral type => user => balance
     mapping(bytes32 => mapping(address => uint256)) public gem;
 
     // owner => user => boolean
     mapping(address => mapping(address => bool)) public can;
+
+    mapping(address => uint256) public unbackedDebts;
 
     mapping(address => uint256) public coin;
 
@@ -133,6 +136,21 @@ contract CDPEngine is Auth, CircuitBreaker {
         int256 deltaCoin = Math.mul(collateral.debt, deltaRate);
         coin[coinDst] = Math.add(coin[coinDst], deltaCoin);
         sysDebt = Math.add(sysDebt, deltaCoin);
+    }
+
+    function burn(uint256 rad) external {
+        address u = msg.sender;
+        unbackedDebts[u] -= rad;
+        coin[u] -= rad;
+        sysUnbackedDebt -= rad;
+        sysDebt -= rad;
+    }
+
+    function mint(address debtDst, address coinDst, uint256 rad) external auth {
+        unbackedDebts[debtDst] += rad;
+        coin[coinDst] += rad;
+        sysUnbackedDebt += rad;
+        sysDebt += rad;
     }
 }
 
