@@ -1,27 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.28;
 
+import {ICDPEngine} from "../interfaces/ICDPEngine.sol";
 import {Auth} from "../lib/Auth.sol";
 import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
 import {Math} from "../lib/Math.sol";
 
 contract CDPEngine is Auth, CircuitBreaker {
-    struct Collateral {
-        // total normalized debt [wad]
-        // di = delta debt at time i
-        // ri = rate_acc at time i
-        // d0 / r0 + d1/r1 + ...
-        uint256 debt;
-        // accumulated rates [ray]
-        uint256 rateAcc;
-        // price with safety margin [ray]
-        uint256 spot;
-        // debt celing [rad]
-        uint256 maxDebt;
-        // user debt floor [rad]
-        uint256 minDebt;
-    }
-
     struct Position {
         // locked collateral [wad]
         uint256 collateral;
@@ -41,7 +26,7 @@ contract CDPEngine is Auth, CircuitBreaker {
 
     mapping(address => uint256) public coin;
 
-    mapping(bytes32 => Collateral) public collaterals;
+    mapping(bytes32 => ICDPEngine.Collateral) public collaterals;
     mapping(bytes32 => mapping(address => Position)) public positions;
 
     function init(bytes32 colType) external auth {
@@ -102,7 +87,7 @@ contract CDPEngine is Auth, CircuitBreaker {
         int256 deltaDebt
     ) external notStopped {
         Position memory position = positions[colType][cdp];
-        Collateral memory collateral = collaterals[colType];
+        ICDPEngine.Collateral memory collateral = collaterals[colType];
 
         // Check collateral has been initialized
         require(collateral.rateAcc != 0, "col not initialized");
@@ -142,8 +127,8 @@ contract CDPEngine is Auth, CircuitBreaker {
         collaterals[colType] = collateral;
     }
 
-    function fold(bytes32 colType, address coinDst, int256 deltaRate) external auth notStopped {
-        Collateral storage collateral = collaterals[colType];
+    function updateRateAcc(bytes32 colType, address coinDst, int256 deltaRate) external auth notStopped {
+        ICDPEngine.Collateral storage collateral = collaterals[colType];
         collateral.rateAcc = Math.add(collateral.rateAcc, deltaRate);
         int256 deltaCoin = Math.mul(collateral.debt, deltaRate);
         coin[coinDst] = Math.add(coin[coinDst], deltaCoin);
