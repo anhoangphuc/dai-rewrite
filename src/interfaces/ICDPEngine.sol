@@ -18,9 +18,19 @@ interface ICDPEngine {
         uint256 minDebt;
     }
 
+    struct Position {
+        // locked collateral [wad]
+        uint256 collateral;
+        // normalised debt [wad]
+        uint256 debt;
+    }
+
     function collaterals(bytes32 colType) external view returns (Collateral memory);
+    function positions(bytes32 colType, address account) external view returns (Position memory);
     function modifyCollateralBalance(bytes32, address, int256) external;
     function transferCoin(address src, address dst, uint256 wad) external;
     function updateRateAcc(bytes32 colType, address coinDst, int256 deltaRateAcc) external;
     function mint(address debtDst, address coinDst, uint256 rad) external;
+    function grab(bytes32 colType, address cdp, address gemDst, address debtDst, int256 deltaCol, int256 deltaDebt)
+        external;
 }

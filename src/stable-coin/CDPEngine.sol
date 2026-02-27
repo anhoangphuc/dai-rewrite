@@ -7,13 +7,6 @@ import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
 import {Math} from "../lib/Math.sol";
 
 contract CDPEngine is Auth, CircuitBreaker {
-    struct Position {
-        // locked collateral [wad]
-        uint256 collateral;
-        // normalised debt [wad]
-        uint256 debt;
-    }
-
     // total debt ceiling
     uint256 public sysMaxDebt;
     uint256 public sysDebt;
@@ -30,7 +23,7 @@ contract CDPEngine is Auth, CircuitBreaker {
     mapping(address => uint256) public coin;
 
     mapping(bytes32 => ICDPEngine.Collateral) public collaterals;
-    mapping(bytes32 => mapping(address => Position)) public positions;
+    mapping(bytes32 => mapping(address => ICDPEngine.Position)) public positions;
 
     function init(bytes32 colType) external auth {
         require(collaterals[colType].rateAcc == 0, "collateral already init");
@@ -89,7 +82,7 @@ contract CDPEngine is Auth, CircuitBreaker {
         // delta debt
         int256 deltaDebt
     ) external notStopped {
-        Position memory position = positions[colType][cdp];
+        ICDPEngine.Position memory position = positions[colType][cdp];
         ICDPEngine.Collateral memory collateral = collaterals[colType];
 
         // Check collateral has been initialized
@@ -134,7 +127,7 @@ contract CDPEngine is Auth, CircuitBreaker {
         external
         auth
     {
-        Position storage pos = positions[colType][cdp];
+        ICDPEngine.Position storage pos = positions[colType][cdp];
         ICDPEngine.Collateral storage col = collaterals[colType];
 
         pos.collateral = Math.add(pos.collateral, deltaCol);

@@ -6,6 +6,10 @@ uint256 constant RAY = 10 ** 27;
 uint256 constant RAD = 10 ** 45;
 
 library Math {
+    function min(uint256 x, uint256 y) internal pure returns (uint256 z) {
+        z = x <= y ? x : y;
+    }
+
     function add(uint256 x, int256 y) internal pure returns (uint256 z) {
         return y >= 0 ? x + uint256(y) : x - uint256(-y);
     }
