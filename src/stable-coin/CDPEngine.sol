@@ -130,14 +130,10 @@ contract CDPEngine is Auth, CircuitBreaker {
         collaterals[colType] = collateral;
     }
 
-    function grab(
-        bytes32 colType,
-        address cdp,
-        address gemDst,
-        address debtDst,
-        int256 deltaCol,
-        int256 deltaDebt
-    ) external auth {
+    function grab(bytes32 colType, address cdp, address gemDst, address debtDst, int256 deltaCol, int256 deltaDebt)
+        external
+        auth
+    {
         Position storage pos = positions[colType][cdp];
         ICDPEngine.Collateral storage col = collaterals[colType];
 
@@ -147,7 +143,7 @@ contract CDPEngine is Auth, CircuitBreaker {
 
         int256 deltaCoin = Math.mul(col.rateAcc, deltaDebt);
         gem[colType][gemDst] = Math.sub(gem[colType][gemDst], deltaCoin);
-        unbackedDebts[debtDst]  = Math.sub(unbackedDebts[debtDst], deltaCoin);
+        unbackedDebts[debtDst] = Math.sub(unbackedDebts[debtDst], deltaCoin);
         sysUnbackedDebt = Math.sub(sysUnbackedDebt, deltaCoin);
     }
 
