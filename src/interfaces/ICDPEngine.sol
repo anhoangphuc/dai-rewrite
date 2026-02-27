@@ -22,4 +22,5 @@ interface ICDPEngine {
     function modifyCollateralBalance(bytes32, address, int256) external;
     function transferCoin(address src, address dst, uint256 wad) external;
     function updateRateAcc(bytes32 colType, address coinDst, int256 deltaRateAcc) external;
+    function mint(address debtDst, address coinDst, uint256 rad) external;
 }
